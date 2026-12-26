@@ -11,7 +11,7 @@ function day(d){return +d.slice(8)+' '+M[+d.slice(5,7)-1].toLowerCase()}
 function shift(m,n){var y=+m.slice(0,4),k=+m.slice(5)-1+n;y+=Math.floor(k/12);k=(k%12+12)%12;return y+'-'+('0'+(k+1)).slice(-2)}
 function cat(n){return D.kategorite.filter(function(c){return c.emri===n})[0]||{emri:n,lloji:'',grupi:'',ne:''}}
 /* ---------- Lidhja me Apps Script ---------- */
-var LINKU=/^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[A-Za-z0-9_-]+\/exec$/,PRIT_LIDHJEN=30000,PRIT_PERGJIGJEN=75000;
+var LINKU=/^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[A-Za-z0-9_-]+\/exec$/,PRIT_LIDHJEN=20000,PAS_HAPJES=4000,PRIT_PERGJIGJEN=75000;
 var K={},P='fin4.';
 function mer(k){try{return JSON.parse(localStorage.getItem(P+k))}catch(e){return null}}
 function ver(k,v){try{var s=JSON.stringify(v);localStorage.setItem(P+k,s);return localStorage.getItem(P+k)===s}catch(e){return false}}
@@ -19,8 +19,10 @@ function hiq(k){try{localStorage.removeItem(P+k)}catch(e){}}
 var lidh={k:null,w:null,o:'',t:0,radha:[],pret:{},n:0},hyrje=false;
 function shkeput(ms){clearTimeout(lidh.t);if(lidh.k)lidh.k.remove();var l=lidh.radha,p=lidh.pret;lidh={k:null,w:null,o:'',t:0,radha:[],pret:{},n:lidh.n};
   l.forEach(function(x){x.bad({message:ms})});Object.keys(p).forEach(function(i){clearTimeout(p[i].t);p[i].bad({message:ms})})}
-function nisLidhjen(){var l=mer('linku');lidh.k=document.createElement('iframe');lidh.k.id='lidhja';lidh.k.title='Lidhja me Google';lidh.k.tabIndex=-1;lidh.k.setAttribute('aria-hidden','true');lidh.k.src=l+'?ura=1';document.body.appendChild(lidh.k);
-  lidh.t=setTimeout(function(){if(navigator.onLine)hyrje=true;shkeput('NetworkError: pa lidhje')},PRIT_LIDHJEN)}
+// Pas kthimit të internetit përpjekja e parë shpesh dështon, prandaj provohet deri në tri herë para se të quhet pa lidhje.
+function nisLidhjen(){clearTimeout(lidh.t);if(lidh.k)lidh.k.remove();lidh.p=(lidh.p||0)+1;var k=document.createElement('iframe'),pr=lidh.p;lidh.k=k;k.id='lidhja';k.title='Lidhja me Google';k.tabIndex=-1;k.setAttribute('aria-hidden','true');
+  function keq(){if(lidh.k!==k||lidh.w)return;if(navigator.onLine&&pr<3)return nisLidhjen();if(navigator.onLine)hyrje=true;shkeput('NetworkError: pa lidhje')}
+  k.onload=function(){if(lidh.k!==k||lidh.w)return;clearTimeout(lidh.t);lidh.t=setTimeout(keq,pr===1?PAS_HAPJES:PAS_HAPJES*2)};lidh.t=setTimeout(keq,PRIT_LIDHJEN);k.src=mer('linku')+'?ura=1';document.body.appendChild(k)}
 function dergoUres(x){var i='m'+(++lidh.n);lidh.pret[i]=x;x.t=setTimeout(function(){if(lidh.pret[i])shkeput('NetworkError: pa pergjigje')},PRIT_PERGJIGJEN);
   try{lidh.w.postMessage({id:i,fn:x.fn,arg:x.arg},lidh.o)}catch(e){shkeput('NetworkError: '+e.message)}}
 function call(fn,arg,ok,bad){var x={fn:fn,arg:arg,ok:ok,bad:bad};
@@ -54,8 +56,8 @@ function mbi(d){var l=radha();if(!d||!l.length)return d;var o={};Object.keys(d).
     o.transaksionet.push({rreshti:1e9+i,id:t.id,kategoria:t.kategoria,shuma:t.shuma,data:t.data,llogaria:t.llogaria,komenti:t.komenti,nen:t.nen,per:t.per||'',foto:'',pret:e.gj})});
   ['para','fikse','borxhi'].forEach(function(k){g[k]=Math.round(g[k]*100)/100});g.lire=Math.round((g.para-g.fikse-g.borxhi)*100)/100;return o}
 function rivizato(){D=mbi(S);draw()}
-function nis(){clearTimeout(oraR);if(ndez||!S&&!mer('linku'))return;var l=radha().filter(function(e){return e.gj==='pret'});if(!l.length)return;if(!navigator.onLine)return;
-  var e=l[0];ndez=true;neseEnde(e.id,function(x){x.n=(x.n||0)+1});
+function nis(){clearTimeout(oraR);if(ndez||!S&&!mer('linku'))return;var l=radha().filter(function(e){return e.gj==='pret'});if(!l.length)return;if(!navigator.onLine){oraR=setTimeout(nis,3000);return}
+  var e=l[0];ndez=true;neseEnde(e.id,function(x){x.n=(x.n||0)+1});if(D&&vjeter)draw();
   call('ruajShpejt',{fn:'ruaj',arg:e.arg},function(){ndez=false;ritmi=0;neseEnde(e.id,function(x){x.gj='ok';x.ok=Date.now()});
     if(radha().some(function(x){return x.gj==='pret'})){nis();return}rifresko()},
   function(g){ndez=false;var ms=(g&&g.message||'').replace(/^(Error|Exception): /,'');
@@ -103,8 +105,8 @@ function ndrroTemen(){var h=document.documentElement,t=h.getAttribute('data-tema
 
 function draw(){var rd=radha(),np=rd.filter(function(e){return e.gj!=='gabim'}).length;
   $('tt').textContent={shto:'Financat e mia',fikset:'Obligimet mujore',raporti:'Raporti',historiku:'Historiku'}[tab];
-  $('mn').innerHTML=ic('calendar-days')+'<span>'+(tab==='raporti'?'Përmbledhja mujore':monName(D.muajiTash))+(np?' • '+np+' në pritje':pret?' • po rifreskohet…':'')+'</span>';document.body.classList.toggle('vj',pret||vjeter||np>0);
-  $('vj').hidden=pret||!vjeter;$('vj').innerHTML=!vjeter?'':hyrje?'<span>Lidhja me Google nuk u hap. Mund të duhet të hysh përsëri.</span><span class="dy"><button id="hy">Hyr në Google</button><button id="rr">Rifresko</button></span>':'<span>'+(S&&S.muajVjeter?'Muaj i ri: shifrat vijnë kur të ketë internet.':'Shifrat mund të jenë të vjetra. Nuk ka lidhje.')+' Mund të regjistrosh.</span><button id="rr">Rifresko</button>';
+  $('mn').innerHTML=ic('calendar-days')+'<span>'+(tab==='raporti'?'Përmbledhja mujore':monName(D.muajiTash))+(np?' • '+np+' në pritje'+(ndez&&navigator.onLine?', po dërgohet…':''):pret?' • po rifreskohet…':'')+'</span>';document.body.classList.toggle('vj',pret||vjeter||np>0);
+  $('vj').hidden=pret||!vjeter||ndez&&navigator.onLine;$('vj').innerHTML=!vjeter?'':hyrje?'<span>Lidhja me Google nuk u hap. Mund të duhet të hysh përsëri.</span><span class="dy"><button id="hy">Hyr në Google</button><button id="rr">Rifresko</button></span>':'<span>'+(S&&S.muajVjeter?'Muaj i ri: shifrat vijnë kur të ketë internet.':'Shifrat mund të jenë të vjetra. Nuk ka lidhje.')+' Mund të regjistrosh.</span><button id="rr">Rifresko</button>';
   var gb=rd.filter(function(e){return e.gj==='gabim'&&!e.anulo});$('gb').hidden=!gb.length;$('gb').innerHTML=gb.length?ic('circle-alert')+'<span>'+(gb.length===1?'1 pagesë nuk u pranua.':gb.length+' pagesa nuk u pranuan.')+' Nuk është në dokument.</span><button data-pr="'+esc(gb[0].id)+'">Shiko</button>':'';
   var due=D.fikset.filter(function(x){return !x.paguar&&x.shuma>0}).length+sum(D.perseritjet,function(x){return x.hapur.length});
   $('nav').innerHTML=[['shto','Shto','circle-plus'],['fikset','Fikset','calendar-days'],['raporti','Raporti','chart-no-axes-column'],['historiku','Historiku','history']].map(function(t){
@@ -346,7 +348,7 @@ window.addEventListener('resize',function(){setTimeout(fresh,100)});
 document.addEventListener('visibilitychange',function(){if(document.hidden){ikur=Date.now();return}
   // Pas një pauze lidhja e vjetër mund të jetë e ngrirë, prandaj hapet nga fillimi.
   if(ikur&&Date.now()-ikur>120000&&lidh.w&&!Object.keys(lidh.pret).length)shkeput('');ikur=0;ritmi=0;nis();if(D&&!f&&!pret&&!ndez)rifresko()});
-addEventListener('online',function(){ritmi=0;nis();if(D&&!pret&&!ndez)rifresko()});
+addEventListener('online',function(){ritmi=0;if(lidh.k&&!lidh.w){lidh.p=0;nisLidhjen()}nis();if(D)draw();if(D&&!pret&&!ndez)rifresko()});
 addEventListener('offline',function(){if(D)draw()});
 function ngjyra(){var m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
