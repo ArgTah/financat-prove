@@ -190,20 +190,21 @@ function vHist(){
 }
 
 function open(o){f=o;f.sure=false;f.busy=false;
-  var c=f.c,ch=[];
-  if(f.type==='tx'&&!f.old){var seen={};newest().forEach(function(t){if(t.kategoria===c.emri&&t.shuma>0){seen[t.shuma]=(seen[t.shuma]||0)+1}});
+  var c=f.c,ch=[];f.neg=f.type==='tx'&&c.lloji==='Shpenzim'&&(!!f.nga||f.shuma<0);
+  if(f.type==='tx'&&!f.old&&!f.neg){var seen={};newest().forEach(function(t){if(t.kategoria===c.emri&&t.shuma>0){seen[t.shuma]=(seen[t.shuma]||0)+1}});
     ch=Object.keys(seen).sort(function(a,b){return seen[b]-seen[a]}).slice(0,4)}
   $('sheet').innerHTML='';
-  $('sheet').innerHTML='<div class="hd">'+box(f.per?'repeat':kIc(c.emri))+'<h2>'+esc(f.title||c.emri)+'</h2><button type="button" class="x" data-close="1" aria-label="Mbyll">'+ic('x')+'</button></div>'+
+  $('sheet').innerHTML='<div class="hd">'+box(f.neg?'undo-2':f.per?'repeat':kIc(c.emri),f.neg?'rf':'')+'<h2>'+(f.neg?'Rimbursim: ':'')+esc(f.title||c.emri)+'</h2><button type="button" class="x" data-close="1" aria-label="Mbyll">'+ic('x')+'</button></div>'+
     '<input id="amt" type="text" inputmode="none" autocomplete="off" placeholder="0,00" aria-label="Shuma në euro" value="'+(f.shuma?String(Math.abs(f.shuma)).replace('.',','):'')+'">'+
-    '<div class="mes" id="mes">'+(ch.length?'<div class="chips">'+ch.map(function(a){return '<button type="button" class="chip" data-amt="'+a+'">'+eur(+a)+'</button>'}).join('')+'</div>':'')+
+    '<div class="mes" id="mes">'+(f.nga?'<p class="sub">Nga pagesa '+eur(f.nga.shuma)+', '+day(f.nga.data)+'. Nëse të është kthyer vetëm një pjesë, ndryshoje shumën.</p>':'')+(ch.length?'<div class="chips">'+ch.map(function(a){return '<button type="button" class="chip" data-amt="'+a+'">'+eur(+a)+'</button>'}).join('')+'</div>':'')+
     (f.type==='tx'&&c.nen&&c.nen.length?'<label style="margin-bottom:6px">Nënkategoria</label><div class="chips" id="nens"></div>':'')+
-    '<label style="margin-bottom:6px">'+(c.lloji==='Transfer'?'Nga llogaria (shkon te '+esc(c.ne)+')':c.lloji==='Të hyra'?'Në llogarinë':'Llogaria')+'</label><div class="chips" id="accs"></div>'+
+    '<label style="margin-bottom:6px">'+(c.lloji==='Transfer'?'Nga llogaria (shkon te '+esc(c.ne)+')':c.lloji==='Të hyra'||f.neg?'Në llogarinë':'Llogaria')+'</label><div class="chips" id="accs"></div>'+
     '<label>Data<input type="date" id="dt" min="'+D.fillimi+'" max="'+D.sot+'" value="'+f.data+'"></label>'+
     (/^https:/.test(f.fotoUrl||'')?'<p class="sub"><a target="_blank" rel="noopener" href="'+esc(f.fotoUrl)+'">Shiko faturën</a></p>':'')+
     (f.type==='tx'?'<label>Komenti (opsional)<input type="text" id="cm" maxlength="200" autocomplete="off" value="'+esc(f.komenti)+'"></label>':'')+
     (canRep()?'<label style="margin-bottom:6px">Përsërite</label><div class="chips" id="reps"></div>':'')+
-    (f.type==='tx'&&!f.per&&(c.lloji==='Shpenzim'||c.lloji==='Korrigjim')?'<label class="neg"><input type="checkbox" id="ng"'+(f.shuma<0?' checked':'')+'>'+(c.lloji==='Korrigjim'?'Kam më pak se sistemi':'Rimbursim: m&#39;u kthyen paratë')+'</label>':'')+
+    (f.type==='tx'&&c.lloji==='Korrigjim'?'<label class="neg"><input type="checkbox" id="ng"'+(f.shuma<0?' checked':'')+'>Kam më pak se sistemi</label>':'')+
+    (f.type==='tx'&&f.old&&c.lloji==='Shpenzim'&&f.old.shuma>0?'<button type="button" class="sec" data-kth="1">M&#39;u kthyen paratë</button>':'')+
     (f.old&&(f.type==='tx'||f.old.paguar)?'<button type="button" class="del" id="dl">'+(f.type==='tx'?'Fshij regjistrimin':'Shëno si të papaguar')+'</button>':'')+
     (f.per?'<button type="button" class="del" data-act="skip">Kaloje këtë herë</button><button type="button" class="del" data-act="stop">Ndale përsëritjen</button>':'')+'</div>'+
     '<div class="act"><p class="err" id="er" role="alert" hidden></p>'+scopeBox()+pad()+'<button class="save" id="sv">'+lbl()+'</button>'+(f.type==='fix'&&!f.old.paguar?'<button type="button" class="sec" id="so">Ruaj vetëm shumën, pa e paguar</button>':'')+'</div>';
@@ -220,7 +221,7 @@ function accs(){$('accs').innerHTML=D.llogarite.map(function(l){var no=f.c.lloji
   return '<button type="button" class="chip" data-acc="'+esc(l.emri)+'" aria-pressed="'+(l.emri===f.llogaria)+'"'+(no?' disabled':'')+'>'+esc(l.emri)+'</button>'}).join('')}
 function nens(){if(!$('nens'))return;var l=f.c.nen.slice();if(f.nen&&l.indexOf(f.nen)<0)l.push(f.nen);
   $('nens').innerHTML=l.map(function(n){return '<button type="button" class="chip" data-nen="'+esc(n)+'" aria-pressed="'+(n===f.nen)+'">'+esc(n)+'</button>'}).join('')}
-function canRep(){return f.type==='tx'&&!f.old&&!f.per&&f.c.lloji==='Shpenzim'}
+function canRep(){return !f.neg&&f.type==='tx'&&!f.old&&!f.per&&f.c.lloji==='Shpenzim'}
 function reps(){if(!$('reps'))return;$('reps').innerHTML=[[0,'Jo'],[1,'Çdo muaj'],[3,'Çdo 3 muaj'],[6,'Çdo 6 muaj'],[12,'Çdo vit']].map(function(x){
   return '<button type="button" class="chip" data-rep="'+x[0]+'" aria-pressed="'+(x[0]===(f.rep||0))+'">'+x[1]+'</button>'}).join('');
   $('cm').placeholder=f.rep?'Emri i pagesës, p.sh. ChatGPT':''}
@@ -240,7 +241,7 @@ function openPer(id,m){var x=D.perseritjet.filter(function(y){return y.id===id})
   if(h)return open({type:'tx',c:c,title:x.emri,shuma:h.shuma,llogaria:x.llogaria,data:D.sot,komenti:x.emri,nen:x.nen,per:id+'|'+m,id:newId()});
   simple({type:'cmim',pid:id,per:'',c:c,shuma:x.shuma},x.emri,every(x.cdo)+'. Pagesa e radhës: '+day(x.tjetra)+' '+x.tjetra.slice(0,4)+'. Çmimi i ri vlen nga pagesa e radhës, jo për ato të hapura ose të paguara.','Ruaj çmimin','<button type="button" class="del" data-act="stop">Ndale përsëritjen</button>')}
 function lbl(){if(f.old&&(f.type==='tx'||f.old.paguar))return 'Ruaj ndryshimin';
-  if($('ng')&&$('ng').checked&&f.c.lloji==='Shpenzim')return 'Regjistro rimbursimin';
+  if(f.neg)return 'Regjistro rimbursimin';
   return f.c.butoni||{'Shpenzim':'Paguaj','Të hyra':'Regjistro të hyrën','Transfer':'Bëje transferin','Korrigjim':'Korrigjo bilancin'}[f.c.lloji]||'Ruaj'}
 function shut(){if(f&&f.busy)return;f=null;$('shade').hidden=true;document.body.style.overflow=''}
 function openTx(name,old){var c=cat(name),last=newest().filter(function(t){return t.kategoria===name})[0],a=last?last.llogaria:D.parazgjedhur;
@@ -273,7 +274,7 @@ $('sheet').addEventListener('submit',function(e){e.preventDefault();if(!f||f.bus
   if(f.type==='cmim'&&a>0)return send('ndryshoCmimin',{id:f.pid,vjetra:f.shuma,shuma:Math.round(a*100)/100},'Çmimi u ndryshua');
   if(!(a>0)){return fail({message:'Shkruaj shumën.'})}
   if(!f.llogaria){return fail({message:'Zgjidh llogarinë.'})}
-  a=Math.round(a*100)/100;if($('ng')&&$('ng').checked)a=-a;
+  a=Math.round(a*100)/100;if(f.nga&&a>f.nga.shuma+.004)return fail({message:'Shuma e kthyer nuk mund të jetë më e madhe se pagesa, '+eur(f.nga.shuma)+'.'});if(f.neg||$('ng')&&$('ng').checked)a=-a;
   if(f.type==='fix')return send('paguajFikse',{veprimi:'paguaj',vjetra:seen(),perpara:fwd(),kategoria:f.old.kategoria,muaji:f.old.muaji,shuma:a,llogaria:f.llogaria,data:$('dt').value},f.c.emri+': paguar');
   var t={kategoria:f.c.emri,shuma:a,llogaria:f.llogaria,data:$('dt').value,komenti:$('cm').value,nen:f.nen||''};
   if(f.old){t.vjetri=f.old;return send('ruaj',t,'U ndryshua')}
@@ -288,6 +289,7 @@ document.addEventListener('click',function(e){
   if(d.tab){tab=d.tab;mon=D.muajiTash;limit=40;draw();window.scrollTo(0,0)}
   else if(d.cat)openTx(d.cat);
   else if(d.tx)openTx(D.transaksionet.filter(function(t){return t.rreshti===+d.tx})[0].kategoria,D.transaksionet.filter(function(t){return t.rreshti===+d.tx})[0]);
+  else if(d.kth){var o=f.old;shut();open({type:'tx',c:cat(o.kategoria),nga:o,shuma:o.shuma,llogaria:o.llogaria,data:D.sot,komenti:o.komenti,nen:o.nen,id:newId()})}
   else if(d.pr)hapPritjen(d.pr);
   else if(d.q)pritja(d.q,b);
   else if(d.fix)openFix(+d.fix);
