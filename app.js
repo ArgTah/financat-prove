@@ -192,25 +192,35 @@ function vHist(){
 // "SportAz [bakshish 0,04]" ndahet në koment dhe bakshish (në cent).
 function bak(k){k=String(k||'');var m=/\s*\[bakshish (\d+)(?:,(\d{1,2}))?\]\s*$/.exec(k);return m?{t:k.slice(0,m.index),b:+m[1]*100+ +((m[2]||'')+'00').slice(0,2)}:{t:k,b:0}}
 function kom(k,p){var z=bak(k);return (z.t?p+esc(z.t):'')+(z.b?p+'bakshish '+eur(z.b/100):'')}
-function canKus(){return f.type==='tx'&&f.c.lloji==='Shpenzim'&&!f.neg&&!f.per&&!f.rep&&f.llogaria==='Cash'}
-function kus(){if(!$('ks'))return;var a=Math.round(num($('amt').value)*100)||0,o=[];
-  if(f.jep&&(!canKus()||a!==f.jepA))f.jep=0;
-  if(a>0&&canKus())[100,500,1000].forEach(function(n){var x=Math.ceil(a/n)*n;if(x>a&&o.indexOf(x)<0)o.push(x)});
-  if(f.jep&&o.indexOf(f.jep)<0)o.push(f.jep);
-  $('ks').hidden=!o.length;
-  $('kl').textContent=f.jep?'Bakshish '+eur((f.jep-a)/100)+', nga xhepi '+eur(f.jep/100):'Pa kusur? Prek sa ke lënë';
-  $('kc').innerHTML=o.map(function(x){return '<button type="button" class="chip" data-ks="'+x+'" aria-pressed="'+(x===f.jep)+'">'+(x%100?eur(x/100):x/100+' €')+'</button>'}).join('')}
+// Tri mënyra: shuma gjithsej nga e njëjta llogari (jep), bakshishi veç me cash kur fatura paguhet me kartelë (bc, bt), ose shumë e lirë (tj).
+function canKus(){return f.type==='tx'&&f.c.lloji==='Shpenzim'&&!f.neg&&!f.per&&!f.rep&&!f.purt&&!!f.llogaria&&!D.llogarite.some(function(l){return l.emri===f.llogaria&&l.lloji==='Kursime'})}
+function cent(x){return Math.round(num($(x).value)*100)||0}
+function kus(){if(!$('ks'))return;var a=cent('amt'),cash=f.llogaria==='Cash',o=[],v,h;
+  if(!canKus()){f.jep=f.bt=f.bh=f.bc=f.tj=0}
+  if(cash)f.bc=0;if(!f.bc)f.bt=0;
+  if(f.tj){v=cent('tj');if(f.bc)f.bt=v;else{f.jep=v>a?v:0;f.jepA=a}}
+  if(f.jep&&a!==f.jepA)f.jep=0;if(f.jep)f.bh=1;
+  $('ks').hidden=!(a>0&&canKus());if($('ks').hidden)return;
+  h=cash||f.bh;v=f.bc?f.bt:f.jep;
+  if(f.bc)o=[100,200,500];else [100,500,1000].forEach(function(n){var x=Math.ceil(a/n)*n;if(x>a&&o.indexOf(x)<0)o.push(x)});
+  if(v&&o.indexOf(v)<0)o.push(v);
+  $('kh').hidden=!h;$('tj').hidden=!f.tj;$('kx').hidden=cash||!!f.old;$('kx').setAttribute('aria-pressed',!!f.bc);
+  $('kl').textContent=v?(f.bc?'Bakshish '+eur(v/100)+' nga Cash':'Bakshish '+eur((v-a)/100)+', gjithsej '+eur(v/100)):f.tj?(f.bc?'Shkruaj bakshishin':'Shkruaj sa ke lënë gjithsej'):f.bc?'Sa bakshish ke lënë?':cash?'Pa kusur? Prek sa ke lënë':'Sa ke lënë gjithsej?';
+  $('kc').innerHTML=!h?'<button type="button" class="chip" data-kb="1">+ Bakshish</button>':f.tj?'<button type="button" class="chip" data-kt="0">Kthehu</button>':
+    o.map(function(x){return '<button type="button" class="chip" data-ks="'+x+'" aria-pressed="'+(x===v)+'">'+(x%100?eur(x/100):x/100+' €')+'</button>'}).join('')+'<button type="button" class="chip" data-kt="1">Tjetër</button>'}
+function tjeter(on){var v=f.bc?f.bt:f.jep;f.tj=on;$('tj').value=on&&v?String(v/100).replace('.',','):'';if(on){$('tj').placeholder=f.bc?'p.sh. 2':'p.sh. '+(Math.ceil(cent('amt')/100)+1);$('tj').setAttribute('aria-label',f.bc?'Bakshishi në euro':'Shuma gjithsej në euro')}
+  if(!on){kus();$('amt').focus();return}kus();$('tj').focus();$('tj').select()}
 function vBak(){var y=mon.slice(0,4),m=0,v=0,k={};
   D.transaksionet.forEach(function(t){if(t.data.slice(0,4)!==y||t.shuma<0)return;var b=bak(t.komenti).b;if(!b)return;v+=b;if(t.data.slice(0,7)===mon)m+=b;k[t.kategoria]=(k[t.kategoria]||0)+b});
   var h=box('banknote')+'<span>Bakshish<small>'+(v?monName(mon)+': '+eur(m/100)+'</small><small>Viti '+y+': '+eur(v/100):'Ende asnjë në '+y)+'</small></span>';
   return v?'<details class="list bk"><summary class="row">'+h+ic('chevron-right')+'</summary>'+Object.keys(k).sort(function(a,b){return k[b]-k[a]}).map(function(n){return '<div class="row">'+box(kIc(n))+'<span>'+esc(n)+'<small>'+y+'</small></span><div class="am"><b>'+eur(k[n]/100)+'</b></div></div>'}).join('')+'</details>':'<div class="list bk"><div class="row">'+h+'</div></div>'}
-function open(o){f=o;f.sure=false;f.busy=false;f.jep=0;
-  if(f.type==='tx'){var z=bak(f.komenti);f.komenti=z.t;if(z.b){var q=Math.round(f.shuma*100);f.shuma=(q-z.b)/100;if(!f.nga){f.jep=q;f.jepA=q-z.b}}}
+function open(o){f=o;f.sure=false;f.busy=false;f.jep=f.bt=f.bh=f.bc=f.tj=f.purt=0;
+  if(f.type==='tx'){var z=bak(f.komenti);f.komenti=z.t;if(z.b){var q=Math.round(f.shuma*100);if(z.b>=q&&!f.nga)f.purt=1;else{f.shuma=(q-z.b)/100;if(!f.nga){f.jep=q;f.jepA=q-z.b}}}}
   var c=f.c,ch=[];f.neg=f.type==='tx'&&c.lloji==='Shpenzim'&&(!!f.nga||f.shuma<0);
-  if(f.type==='tx'&&!f.old&&!f.neg){var seen={};newest().forEach(function(t){if(t.kategoria===c.emri&&t.shuma>0){var v=Math.round(t.shuma*100-bak(t.komenti).b)/100;seen[v]=(seen[v]||0)+1}});
+  if(f.type==='tx'&&!f.old&&!f.neg){var seen={};newest().forEach(function(t){if(t.kategoria===c.emri&&t.shuma>0){var v=Math.round(t.shuma*100-bak(t.komenti).b)/100;if(v>0)seen[v]=(seen[v]||0)+1}});
     ch=Object.keys(seen).sort(function(a,b){return seen[b]-seen[a]}).slice(0,4)}
   $('sheet').innerHTML='';
-  $('sheet').innerHTML='<div class="hd">'+box(f.neg?'undo-2':f.per?'repeat':kIc(c.emri),f.neg?'rf':'')+'<h2>'+(f.neg?'Rimbursim: ':'')+esc(f.title||c.emri)+'</h2><button type="button" class="x" data-close="1" aria-label="Mbyll">'+ic('x')+'</button></div>'+
+  $('sheet').innerHTML='<div class="hd">'+box(f.neg?'undo-2':f.per?'repeat':kIc(c.emri),f.neg?'rf':'')+'<h2>'+(f.neg?'Rimbursim: ':f.purt?'Bakshish: ':'')+esc(f.title||c.emri)+'</h2><button type="button" class="x" data-close="1" aria-label="Mbyll">'+ic('x')+'</button></div>'+
     '<input id="amt" type="text" inputmode="none" autocomplete="off" placeholder="0,00" aria-label="Shuma në euro" value="'+(f.shuma?String(Math.abs(f.shuma)).replace('.',','):'')+'">'+
     '<div class="mes" id="mes">'+(f.nga?'<p class="sub">Nga pagesa '+eur(f.nga.shuma)+', '+day(f.nga.data)+'. Nëse të është kthyer vetëm një pjesë, ndryshoje shumën.</p>':'')+(ch.length?'<div class="chips">'+ch.map(function(a){return '<button type="button" class="chip" data-amt="'+a+'">'+eur(+a)+'</button>'}).join('')+'</div>':'')+
     (f.type==='tx'&&c.nen&&c.nen.length?'<label style="margin-bottom:6px">Nënkategoria</label><div class="chips" id="nens"></div>':'')+
@@ -220,15 +230,15 @@ function open(o){f=o;f.sure=false;f.busy=false;f.jep=0;
     (f.type==='tx'?'<label><span id="cl">Komenti (opsional)</span><input type="text" id="cm" maxlength="175" autocomplete="off" value="'+esc(f.komenti)+'"></label>':'')+
     (canRep()?'<label style="margin-bottom:6px">Përsërite</label><div class="chips" id="reps"></div>':'')+
     (f.type==='tx'&&c.lloji==='Korrigjim'?'<label class="neg"><input type="checkbox" id="ng"'+(f.shuma<0?' checked':'')+'>Kam më pak se sistemi</label>':'')+
-    (f.type==='tx'&&f.old&&c.lloji==='Shpenzim'&&f.old.shuma>0?'<button type="button" class="sec" data-kth="1">M&#39;u kthyen paratë</button>':'')+
+    (f.type==='tx'&&f.old&&c.lloji==='Shpenzim'&&f.old.shuma>0&&!f.purt?'<button type="button" class="sec" data-kth="1">M&#39;u kthyen paratë</button>':'')+
     (f.old&&(f.type==='tx'||f.old.paguar)?'<button type="button" class="del" id="dl">'+(f.type==='tx'?'Fshij regjistrimin':'Shëno si të papaguar')+'</button>':'')+
     (f.per?'<button type="button" class="del" data-act="skip">Kaloje këtë herë</button><button type="button" class="del" data-act="stop">Ndale përsëritjen</button>':'')+'</div>'+
-    '<div class="act"><p class="err" id="er" role="alert" hidden></p>'+scopeBox()+(f.type==='tx'&&c.lloji==='Shpenzim'?'<div id="ks" hidden><label id="kl" style="margin-bottom:6px"></label><div class="chips" id="kc"></div></div>':'')+pad()+'<button class="save" id="sv">'+lbl()+'</button>'+(f.type==='fix'&&!f.old.paguar?'<button type="button" class="sec" id="so">Ruaj vetëm shumën, pa e paguar</button>':'')+'</div>';
+    '<div class="act"><p class="err" id="er" role="alert" hidden></p>'+scopeBox()+(f.type==='tx'&&c.lloji==='Shpenzim'?'<div id="ks" hidden><div id="kh"><span id="kl"></span><button type="button" class="chip" id="kx" data-kc="1">E lashë cash</button></div><div id="kr"><input id="tj" type="text" inputmode="none" autocomplete="off" hidden><div class="chips" id="kc"></div></div></div>':'')+pad()+'<button class="save" id="sv">'+lbl()+'</button>'+(f.type==='fix'&&!f.old.paguar?'<button type="button" class="sec" id="so">Ruaj vetëm shumën, pa e paguar</button>':'')+'</div>';
   accs();nens();reps();scope();$('shade').hidden=false;$('shade').className='in';$('sheet').scrollTop=0;document.body.style.overflow='hidden';$('toast').hidden=true;$('sheet').classList.remove('kb');gati();
 }
 function pad(){return '<div class="pad" role="group" aria-label="Numrat">'+['1','2','3','4','5','6','7','8','9',',','0','<'].map(function(k){return '<button type="button" data-key="'+k+'"'+(k==='<'?' aria-label="Fshij shifrën"':k===','?' aria-label="Presja"':'')+'>'+(k==='<'?ic('delete'):k)+'</button>'}).join('')+'</div>'}
 // Shkruan te vendi i kursorit. Shuma e parapërgatitur është e zgjedhur, prandaj shifra e parë e zëvendëson.
-function key(k){var a=$('amt'),v=a.value,s=a.selectionStart,e=a.selectionEnd,n;if(s===null){s=e=v.length}
+function key(k){var a=f.tj&&$('tj')?$('tj'):$('amt'),v=a.value,s=a.selectionStart,e=a.selectionEnd,n;if(s===null){s=e=v.length}
   if(k==='<'){if(s===e)s=Math.max(0,s-1);n=v.slice(0,s)+v.slice(e);k=''}
   else{if(k===','&&!v.slice(0,s))k='0,';n=v.slice(0,s)+k+v.slice(e);if(/^0[0-9]/.test(n)){n=n.slice(1);s--}if(!/^[0-9]{0,7}(,[0-9]{0,2})?$/.test(n))return}
   a.value=n;a.focus();a.setSelectionRange(s+k.length,s+k.length);scope()}
@@ -278,9 +288,10 @@ function send(fn,arg,msg,undo){f.busy=true;f.sb=f.btn&&f.btn.isConnected?f.btn:$
 function gjej(id){return D.transaksionet.filter(function(x){return x.id===id})[0]}
 function sync(fn,arg){if(fn==='caktoBuxhetin')return;if(fn!=='ruaj'&&fn!=='fshij'||arg.per||arg.perserit||arg.hiqPerseritjen)call('rifreskoAlarmet',undefined,function(){},function(){})}
 function toast(m,undo){clearTimeout(tmr);$('toast').innerHTML='<span>'+esc(m)+'</span>'+(undo?'<button id="un">Anulo</button>':'');$('toast').hidden=false;
-  if(undo)$('un').onclick=function(){last.key='';if(anuloNeTelefon(undo.id))return;this.disabled=true;this.textContent='Duke anuluar…';clearTimeout(tmr);last.key='';var bej=function(){var t=gjej(undo.id);
-    if(!t){toast('Nuk u gjet. Shiko te Historiku.');return}
-    if(undo.rep)t.hiqPerseritjen=true;call('ruajShpejt',{fn:'fshij',arg:t},function(){toast('U anulua');rifresko(function(){sync('fshij',t)})},function(e){toast(e.message);rifresko()})};
+  if(undo)$('un').onclick=function(){last.key='';var ids=[undo.id].concat(undo.dy||[]).filter(function(i){return !anuloNeTelefon(i)});if(!ids.length)return;if(!this.isConnected){toast('Po anulohet…')}this.disabled=true;this.textContent='Duke anuluar…';clearTimeout(tmr);last.key='';var bej=function(){var l=ids.map(gjej).filter(Boolean),t;
+    if(!l.length){toast('Nuk u gjet. Shiko te Historiku.');return}
+    (function nje(){if(!l.length){toast('U anulua');return rifresko(function(){sync('fshij',t)})}t=l.shift();
+    if(undo.rep)t.hiqPerseritjen=true;call('ruajShpejt',{fn:'fshij',arg:t},nje,function(e){toast(e.message);rifresko()})})()};
     if(pret)pas.push(function(e){e?toast('Nuk u anulua. Shiko te Historiku.'):bej()});else bej()};
   tmr=setTimeout(function(){$('toast').hidden=true},7000)}
 
@@ -293,13 +304,20 @@ $('sheet').addEventListener('submit',function(e){e.preventDefault();if(!f||f.bus
   if(f.rep&&!$('cm').value.trim()){fail({message:'Shkruaj për çka është, p.sh. ChatGPT, që ta njohësh kur të përsëritet.'});$('cm').focus();return}
   a=Math.round(a*100)/100;if(f.nga&&a>f.nga.shuma+.004)return fail({message:'Shuma e kthyer nuk mund të jetë më e madhe se pagesa, '+eur(f.nga.shuma)+'.'});if(f.neg||$('ng')&&$('ng').checked)a=-a;
   if(f.type==='fix')return send('paguajFikse',{veprimi:'paguaj',vjetra:seen(),perpara:fwd(),kategoria:f.old.kategoria,muaji:f.old.muaji,shuma:a,llogaria:f.llogaria,data:$('dt').value},f.c.emri+': paguar');
-  var g=f.jep&&canKus()&&f.jepA===Math.round(a*100)?f.jep-f.jepA:0,kt=bak($('cm').value).t;if(g>0){a=f.jep/100;kt=(kt.trim()+' [bakshish '+(g/100).toFixed(2).replace('.',',')+']').trim()}
+  var g=f.purt?Math.round(a*100):f.jep&&canKus()&&f.jepA===Math.round(a*100)?f.jep-f.jepA:0,kt=bak($('cm').value).t.trim(),t2=null;
+  if(f.tj&&$('tj').value.trim()&&canKus()&&(f.bc?!(f.bt>0):!g&&cent('tj')!==Math.round(a*100)))return fail({message:f.bc?'Shkruaj sa bakshish ke lënë.':'Shuma gjithsej duhet të jetë më e madhe se fatura, '+eur(a)+'.'});
+  function me(k,x){return (k+' [bakshish '+(x/100).toFixed(2).replace('.',',')+']').trim()}
+  if(f.bc&&f.bt>0&&canKus())t2={kategoria:f.c.emri,shuma:f.bt/100,llogaria:'Cash',data:$('dt').value,komenti:me(kt,f.bt),nen:f.nen||'',id:f.id2=f.id2||newId()};
+  if(g>0){if(!f.purt)a=f.jep/100;kt=me(kt,g)}
   var t={kategoria:f.c.emri,shuma:a,llogaria:f.llogaria,data:$('dt').value,komenti:kt,nen:f.nen||''};
   if(f.old){t.vjetri=f.old;return send('ruaj',t,'U ndryshua')}
   var key=[t.kategoria,t.shuma,t.data,t.llogaria,t.nen].join('|');
   if(last.key===key&&Date.now()-last.at<180000&&f.dup!==key){f.dup=key;return fail({message:'Sapo e regjistrove një pagesë të njëjtë. Nëse është tjetër, prek përsëri butonin.'})}
   last={key:key,at:Date.now()};
-  t.id=f.id;if(f.per){t.per=f.per;t.perpara=fwd()}if(f.rep&&a>0)t.perserit=f.rep;radhit(t,f.c.emri+(t.nen?', '+t.nen:'')+' '+eur(a)+' u regjistrua',{rep:!!t.perserit,id:t.id});
+  t.id=f.id;if(f.per){t.per=f.per;t.perpara=fwd()}if(f.rep&&a>0)t.perserit=f.rep;
+  // Bakshishi cash shkruhet i pari në telefon, që të mos humbet njëra pjesë. Dërgohet pas faturës.
+  if(t2&&!shkruajE({v:1,id:t2.id,arg:t2,at:Date.now()+50,gj:'pret',n:0}))return fail({message:'Telefoni nuk e ruajti dot. Provo përsëri.'});
+  radhit(t,f.c.emri+(t.nen?', '+t.nen:'')+' '+eur(a)+(t2?' dhe bakshish '+eur(t2.shuma)+' cash':'')+' u regjistrua',{rep:!!t.perserit,id:t.id,dy:t2&&t2.id});
 });
 document.addEventListener('click',function(e){
   if(e.target===$('shade'))return shut();
@@ -325,7 +343,10 @@ document.addEventListener('click',function(e){
   else if(d.key)key(d.key);
   else if(d.amt){$('amt').value=d.amt.replace('.',',');scope()}
   else if(d.acc){f.llogaria=d.acc;accs();kus()}
-  else if(d.ks){f.jep=f.jep===+d.ks?0:+d.ks;f.jepA=Math.round(num($('amt').value)*100);kus()}
+  else if(d.ks){if(f.bc)f.bt=f.bt===+d.ks?0:+d.ks;else{f.jep=f.jep===+d.ks?0:+d.ks;f.jepA=cent('amt')}kus()}
+  else if(d.kb){f.bh=1;kus()}
+  else if(d.kc){f.bc=!f.bc;f.jep=f.bt=f.tj=0;$('tj').value='';kus()}
+  else if(d.kt)tjeter(+d.kt)
   else if(d.nen){f.nen=f.nen===d.nen?'':d.nen;nens()}
   else if(b.id==='dl'){if(f.sure!==true){f.sure=true;b.textContent='Prek përsëri për ta konfirmuar';return}
     f.type==='tx'?send('fshij',f.old,'U fshi'):send('paguajFikse',{veprimi:'hiq',vjetra:seen(),kategoria:f.old.kategoria,muaji:f.old.muaji},f.c.emri+': e papaguar')}
@@ -339,8 +360,8 @@ document.addEventListener('click',function(e){
   else if(b.id==='rl')load();
 });
 // Tastiera e telefonit hapet vetëm për komentin. Atëherë numrat tanë fshihen, që të ketë vend.
-$('sheet').addEventListener('focusin',function(e){$('sheet').classList.toggle('kb',e.target.id==='cm');if(e.target.id==='cm')setTimeout(function(){if($('cm'))$('cm').scrollIntoView({block:'nearest'})},350)});
-document.addEventListener('input',function(e){if(e.target.id==='amt'&&f)scope()});
+$('sheet').addEventListener('focusin',function(e){if(e.target.id==='amt'&&f&&f.tj){f.tj=0;$('tj').value='';kus()}$('sheet').classList.toggle('kb',e.target.id==='cm');if(e.target.id==='cm')setTimeout(function(){if($('cm'))$('cm').scrollIntoView({block:'nearest'})},350)});
+document.addEventListener('input',function(e){if((e.target.id==='amt'||e.target.id==='tj')&&f)scope()});
 document.addEventListener('change',function(e){if(e.target.id==='ng'&&f&&!f.busy)$('sv').textContent=lbl()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&f)shut()});
 // Nëse gishti është mbi ekran, ndryshimi pret derisa të lëshohet, që prekja të mos humbet.
