@@ -146,7 +146,7 @@ function vFikset(){
     '<div class="st">'+ind('ok','circle-check','Paguar',n.ok)+ind('due','clock','Në pritje',n.due+n.late,n.late?'<em>'+n.late+(n.late===1?' e vonuar':' të vonuara')+'</em>':'')+ind('none','file-text','Pa faturë',n.none)+'</div>'+
     (old.length?'<h2>Nga muajt e kaluar</h2><div class="list">'+old.map(row).join('')+'</div>':'')+
     '<h2>Faturat fikse<small>'+monName(D.muajiTash)+'</small></h2>'+(cur.length?'<div class="list">'+cur.map(row).join('')+'</div>':'<p class="empty">Nuk ka rreshta për këtë muaj te fleta Fikset.</p>')+
-    '<h2>Pagesat periodike</h2>'+(D.perseritjet.length?'<div class="list">'+D.perseritjet.map(vPer).join('')+'</div>':'<p class="sub">Ende nuk ka. Kur regjistron një shpenzim, p.sh. ChatGPT, zgjidh "Çdo muaj" dhe muajin tjetër del vetë këtu.</p>');
+    '<h2>Pagesat periodike</h2>'+(D.perseritjet.length?'<div class="list">'+D.perseritjet.map(vPer).join('')+'</div>':'<p class="sub">Ende nuk ka. Te Shto prek "Te tjera", shkruaj për çka është, p.sh. ChatGPT, zgjidh "Çdo muaj" dhe muajin tjetër del vetë këtu.</p>');
 }
 function every(n){return n===1?'Çdo muaj':n===12?'Çdo vit':'Çdo '+n+' muaj'}
 function vPer(x){
@@ -201,7 +201,7 @@ function open(o){f=o;f.sure=false;f.busy=false;
     '<label style="margin-bottom:6px">'+(c.lloji==='Transfer'?'Nga llogaria (shkon te '+esc(c.ne)+')':c.lloji==='Të hyra'||f.neg?'Në llogarinë':'Llogaria')+'</label><div class="chips" id="accs"></div>'+
     '<label>Data<input type="date" id="dt" min="'+D.fillimi+'" max="'+D.sot+'" value="'+f.data+'"></label>'+
     (/^https:/.test(f.fotoUrl||'')?'<p class="sub"><a target="_blank" rel="noopener" href="'+esc(f.fotoUrl)+'">Shiko faturën</a></p>':'')+
-    (f.type==='tx'?'<label>Komenti (opsional)<input type="text" id="cm" maxlength="200" autocomplete="off" value="'+esc(f.komenti)+'"></label>':'')+
+    (f.type==='tx'?'<label><span id="cl">Komenti (opsional)</span><input type="text" id="cm" maxlength="200" autocomplete="off" value="'+esc(f.komenti)+'"></label>':'')+
     (canRep()?'<label style="margin-bottom:6px">Përsërite</label><div class="chips" id="reps"></div>':'')+
     (f.type==='tx'&&c.lloji==='Korrigjim'?'<label class="neg"><input type="checkbox" id="ng"'+(f.shuma<0?' checked':'')+'>Kam më pak se sistemi</label>':'')+
     (f.type==='tx'&&f.old&&c.lloji==='Shpenzim'&&f.old.shuma>0?'<button type="button" class="sec" data-kth="1">M&#39;u kthyen paratë</button>':'')+
@@ -221,7 +221,7 @@ function accs(){$('accs').innerHTML=D.llogarite.map(function(l){var no=f.c.lloji
   return '<button type="button" class="chip" data-acc="'+esc(l.emri)+'" aria-pressed="'+(l.emri===f.llogaria)+'"'+(no?' disabled':'')+'>'+esc(l.emri)+'</button>'}).join('')}
 function nens(){if(!$('nens'))return;var l=f.c.nen.slice();if(f.nen&&l.indexOf(f.nen)<0)l.push(f.nen);
   $('nens').innerHTML=l.map(function(n){return '<button type="button" class="chip" data-nen="'+esc(n)+'" aria-pressed="'+(n===f.nen)+'">'+esc(n)+'</button>'}).join('')}
-function canRep(){return !f.neg&&f.type==='tx'&&!f.old&&!f.per&&f.c.lloji==='Shpenzim'}
+function canRep(){return f.c.emri==='Te tjera'&&!f.neg&&f.type==='tx'&&!f.old&&!f.per&&f.c.lloji==='Shpenzim'}
 function reps(){if(!$('reps'))return;$('reps').innerHTML=[[0,'Jo'],[1,'Çdo muaj'],[3,'Çdo 3 muaj'],[6,'Çdo 6 muaj'],[12,'Çdo vit']].map(function(x){
   return '<button type="button" class="chip" data-rep="'+x[0]+'" aria-pressed="'+(x[0]===(f.rep||0))+'">'+x[1]+'</button>'}).join('');
   $('cm').placeholder=f.rep?'Emri i pagesës, p.sh. ChatGPT':''}
@@ -274,6 +274,7 @@ $('sheet').addEventListener('submit',function(e){e.preventDefault();if(!f||f.bus
   if(f.type==='cmim'&&a>0)return send('ndryshoCmimin',{id:f.pid,vjetra:f.shuma,shuma:Math.round(a*100)/100},'Çmimi u ndryshua');
   if(!(a>0)){return fail({message:'Shkruaj shumën.'})}
   if(!f.llogaria){return fail({message:'Zgjidh llogarinë.'})}
+  if(f.rep&&!$('cm').value.trim()){fail({message:'Shkruaj për çka është, p.sh. ChatGPT, që ta njohësh kur të përsëritet.'});$('cm').focus();return}
   a=Math.round(a*100)/100;if(f.nga&&a>f.nga.shuma+.004)return fail({message:'Shuma e kthyer nuk mund të jetë më e madhe se pagesa, '+eur(f.nga.shuma)+'.'});if(f.neg||$('ng')&&$('ng').checked)a=-a;
   if(f.type==='fix')return send('paguajFikse',{veprimi:'paguaj',vjetra:seen(),perpara:fwd(),kategoria:f.old.kategoria,muaji:f.old.muaji,shuma:a,llogaria:f.llogaria,data:$('dt').value},f.c.emri+': paguar');
   var t={kategoria:f.c.emri,shuma:a,llogaria:f.llogaria,data:$('dt').value,komenti:$('cm').value,nen:f.nen||''};
@@ -298,7 +299,7 @@ document.addEventListener('click',function(e){
   else if(d.sc){f.scope=+d.sc;scope()}
   else if(b.id==='so'){var v=num($('amt').value);if(!(v>=0))return fail({message:'Shkruaj shumën. Nëse nuk ka për të paguar, shkruaj 0.'});
     send('paguajFikse',{veprimi:'shuma',vjetra:seen(),perpara:fwd(),kategoria:f.old.kategoria,muaji:f.old.muaji,shuma:Math.round(v*100)/100},f.c.emri+': shuma u ruajt')}
-  else if(d.rep){f.rep=+d.rep;reps()}
+  else if(d.rep){f.rep=+d.rep;reps();$('cl').textContent=f.rep?'Për çka është? P.sh. ChatGPT':'Komenti (opsional)'}
   else if(d.act){if(f.busy)return;if(f.sure!==d.act){f.sure=d.act;b.textContent='Prek përsëri për ta konfirmuar';return}
     var k=(f.pid||f.per).split('|');d.act==='skip'?send('kalojePerseritjen',{id:k[0],muaji:k[1]},'U kalua për këtë herë'):send('ndalePerseritjen',k[0],'Përsëritja u ndal')}
   else if(d.mon){mon=shift(mon,+d.mon);draw()}
