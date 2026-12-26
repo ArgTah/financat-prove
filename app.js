@@ -75,9 +75,9 @@ function radhit(t,msg,undo){var e={v:1,id:t.id,arg:t,at:Date.now(),gj:'pret',n:0
 function anuloNeTelefon(id){var e=shenimi(id);if(!e)return false;if(e.gj==='gabim'||e.gj==='pret'&&!e.n){hiq('r:'+id);rivizato();toast('U anulua');return true}
   neseEnde(id,function(x){x.anulo=1});rivizato();toast(navigator.onLine?'Po anulohet…':'Anulohet kur të ketë internet');if(e.gj==='ok'&&!pret)rifresko();return true}
 function hapPritjen(id){var e=shenimi(id);if(!e)return rivizato();var t=e.arg,k=e.gj==='gabim';f={type:'info',c:cat(t.kategoria),id:id};f.busy=false;f.sure=false;
-  $('sheet').innerHTML='<div class="hd">'+box(kIc(t.kategoria))+'<h2>'+esc(t.kategoria)+(t.nen?': '+esc(t.nen):'')+'</h2><button type="button" class="x" data-close="1" aria-label="Mbyll">'+ic('x')+'</button></div><div class="big">'+eur(t.shuma)+'</div><p class="sub">'+day(t.data)+', '+esc(t.llogaria)+(t.komenti?', '+esc(t.komenti):'')+'</p>'+
+  $('sheet').innerHTML='<div class="hd">'+box(kIc(t.kategoria))+'<h2>'+esc(t.kategoria)+(t.nen?': '+esc(t.nen):'')+'</h2><button type="button" class="x" data-close="1" aria-label="Mbyll">'+ic('x')+'</button></div><div class="mes"><div class="big">'+eur(t.shuma)+'</div><p class="sub">'+day(t.data)+', '+esc(t.llogaria)+(t.komenti?', '+esc(t.komenti):'')+'</p>'+
     (k?'<p class="err">Nuk u pranua: '+esc(e.ms||'gabim i panjohur')+'</p>':'<p>Është ruajtur në telefon dhe pret të dërgohet'+(e.n?'. Nëse është dërguar një herë, nuk ruhet dy herë':'')+'.</p>')+
-    '<div class="act">'+(k?'<button type="button" class="save" data-q="ndrysho">Ndryshoje</button>':'')+'<button type="button" class="'+(k?'sec':'save')+'" data-q="provo">'+(k?'Dërgoje përsëri':'Dërgoje tani')+'</button>'+(k||!e.n?'<button type="button" class="del" data-q="hiqe">Hiqe nga telefoni</button>':'')+'</div>';
+    '</div><div class="act">'+(k?'<button type="button" class="save" data-q="ndrysho">Ndryshoje</button>':'')+'<button type="button" class="'+(k?'sec':'save')+'" data-q="provo">'+(k?'Dërgoje përsëri':'Dërgoje tani')+'</button>'+(k||!e.n?'<button type="button" class="del" data-q="hiqe">Hiqe nga telefoni</button>':'')+'</div>';
   $('shade').hidden=false;$('shade').className='in';$('sheet').scrollTop=0;document.body.style.overflow='hidden';$('toast').hidden=true}
 function pritja(q,b){var id=f.id,e=shenimi(id);if(!e){shut();return rivizato()}
   if(q==='hiqe'){if(!(e.gj==='gabim'||!e.n)){shut();return}if(f.sure!==q){f.sure=q;b.textContent='Prek përsëri për ta konfirmuar';return}hiq('r:'+id);shut();rivizato();toast('U hoq nga telefoni')}
@@ -196,17 +196,17 @@ function open(o){f=o;f.sure=false;f.busy=false;
   $('sheet').innerHTML='';
   $('sheet').innerHTML='<div class="hd">'+box(f.per?'repeat':kIc(c.emri))+'<h2>'+esc(f.title||c.emri)+'</h2><button type="button" class="x" data-close="1" aria-label="Mbyll">'+ic('x')+'</button></div>'+
     '<input id="amt" type="text" inputmode="none" autocomplete="off" placeholder="0,00" aria-label="Shuma në euro" value="'+(f.shuma?String(Math.abs(f.shuma)).replace('.',','):'')+'">'+
-    (ch.length?'<div class="chips">'+ch.map(function(a){return '<button type="button" class="chip" data-amt="'+a+'">'+eur(+a)+'</button>'}).join('')+'</div>':'')+
+    '<div class="mes" id="mes">'+(ch.length?'<div class="chips">'+ch.map(function(a){return '<button type="button" class="chip" data-amt="'+a+'">'+eur(+a)+'</button>'}).join('')+'</div>':'')+
     (f.type==='tx'&&c.nen&&c.nen.length?'<label style="margin-bottom:6px">Nënkategoria</label><div class="chips" id="nens"></div>':'')+
     '<label style="margin-bottom:6px">'+(c.lloji==='Transfer'?'Nga llogaria (shkon te '+esc(c.ne)+')':c.lloji==='Të hyra'?'Në llogarinë':'Llogaria')+'</label><div class="chips" id="accs"></div>'+
-    '<div class="act"><p class="err" id="er" role="alert" hidden></p>'+scopeBox()+pad()+'<button class="save" id="sv">'+lbl()+'</button>'+(f.type==='fix'&&!f.old.paguar?'<button type="button" class="sec" id="so">Ruaj vetëm shumën, pa e paguar</button>':'')+'</div>'+
     '<label>Data<input type="date" id="dt" min="'+D.fillimi+'" max="'+D.sot+'" value="'+f.data+'"></label>'+
     (/^https:/.test(f.fotoUrl||'')?'<p class="sub"><a target="_blank" rel="noopener" href="'+esc(f.fotoUrl)+'">Shiko faturën</a></p>':'')+
     (f.type==='tx'?'<label>Komenti (opsional)<input type="text" id="cm" maxlength="200" autocomplete="off" value="'+esc(f.komenti)+'"></label>':'')+
     (canRep()?'<label style="margin-bottom:6px">Përsërite</label><div class="chips" id="reps"></div>':'')+
-    (f.type==='tx'&&!f.per&&(c.lloji==='Shpenzim'||c.lloji==='Korrigjim')?'<label class="neg"><input type="checkbox" id="ng"'+(f.shuma<0?' checked':'')+'>'+(c.lloji==='Korrigjim'?'Kam më pak se sistemi':'Rimbursim')+'</label>':'')+
+    (f.type==='tx'&&!f.per&&(c.lloji==='Shpenzim'||c.lloji==='Korrigjim')?'<label class="neg"><input type="checkbox" id="ng"'+(f.shuma<0?' checked':'')+'>'+(c.lloji==='Korrigjim'?'Kam më pak se sistemi':'Rimbursim: m&#39;u kthyen paratë')+'</label>':'')+
     (f.old&&(f.type==='tx'||f.old.paguar)?'<button type="button" class="del" id="dl">'+(f.type==='tx'?'Fshij regjistrimin':'Shëno si të papaguar')+'</button>':'')+
-    (f.per?'<button type="button" class="del" data-act="skip">Kaloje këtë herë</button><button type="button" class="del" data-act="stop">Ndale përsëritjen</button>':'');
+    (f.per?'<button type="button" class="del" data-act="skip">Kaloje këtë herë</button><button type="button" class="del" data-act="stop">Ndale përsëritjen</button>':'')+'</div>'+
+    '<div class="act"><p class="err" id="er" role="alert" hidden></p>'+scopeBox()+pad()+'<button class="save" id="sv">'+lbl()+'</button>'+(f.type==='fix'&&!f.old.paguar?'<button type="button" class="sec" id="so">Ruaj vetëm shumën, pa e paguar</button>':'')+'</div>';
   accs();nens();reps();scope();$('shade').hidden=false;$('shade').className='in';$('sheet').scrollTop=0;document.body.style.overflow='hidden';$('toast').hidden=true;$('sheet').classList.remove('kb');gati();
 }
 function pad(){return '<div class="pad" role="group" aria-label="Numrat">'+['1','2','3','4','5','6','7','8','9',',','0','<'].map(function(k){return '<button type="button" data-key="'+k+'"'+(k==='<'?' aria-label="Fshij shifrën"':k===','?' aria-label="Presja"':'')+'>'+(k==='<'?ic('delete'):k)+'</button>'}).join('')+'</div>'}
@@ -232,7 +232,7 @@ function scope(){if(!$('scb'))return;var a=num($('amt').value),x=f.type==='fix'?
 function seen(){return {shuma:f.old.shuma,paguar:f.old.paguar,data:f.old.data,llogaria:f.old.llogaria}}
 function fwd(){return !!f.scope&&!$('scb').hidden}
 function simple(o,title,text,label,extra){f=o;f.busy=false;f.sure=false;
-  $('sheet').innerHTML='<div class="hd">'+box(o.type==='cmim'?'repeat':kIc(o.c.emri))+'<h2>'+esc(title)+'</h2><button type="button" class="x" data-close="1" aria-label="Mbyll">'+ic('x')+'</button></div><p class="sub">'+text+'</p><input id="amt" type="text" inputmode="none" autocomplete="off" placeholder="0,00" aria-label="'+label+'" value="'+(f.shuma?String(f.shuma).replace('.',','):'')+'">'+'<div class="act"><p class="err" id="er" role="alert" hidden></p>'+scopeBox()+pad()+'<button class="save" id="sv">'+label+'</button></div>'+(extra||'');
+  $('sheet').innerHTML='<div class="hd">'+box(o.type==='cmim'?'repeat':kIc(o.c.emri))+'<h2>'+esc(title)+'</h2><button type="button" class="x" data-close="1" aria-label="Mbyll">'+ic('x')+'</button></div><input id="amt" type="text" inputmode="none" autocomplete="off" placeholder="0,00" aria-label="'+label+'" value="'+(f.shuma?String(f.shuma).replace('.',','):'')+'"><div class="mes" id="mes"><p class="sub">'+text+'</p>'+(extra||'')+'</div><div class="act"><p class="err" id="er" role="alert" hidden></p>'+scopeBox()+pad()+'<button class="save" id="sv">'+label+'</button></div>';
   scope();$('shade').hidden=false;$('shade').className='in';$('sheet').scrollTop=0;document.body.style.overflow='hidden';$('toast').hidden=true;$('sheet').classList.remove('kb');gati()}
 function openBud(n){simple({type:'bud',c:cat(n),shuma:bud(n,mon),scope:1},n,'Buxheti mujor, '+monName(mon)+'. Muajt e mëparshëm nuk ndryshojnë.','Ruaj buxhetin')}
 function openPer(id,m){var x=D.perseritjet.filter(function(y){return y.id===id})[0],c=cat(x.kategoria);
@@ -252,7 +252,7 @@ function fail(e){if(f.busy)last.key='';f.busy=false;lock(false);var rb=f.sb;if(r
   $('er').textContent=net?'Nuk u konfirmua ruajtja. Kontrollo internetin dhe provo përsëri.':ms;$('er').hidden=false;if(net&&rb){f.rb=rb;erBtn('rt','Provo përsëri')}
   if(ms.indexOf('Rifresko')>=0)erBtn('rf','Rifresko tani')}
 function erBtn(id,t){var b=document.createElement('button');b.type='button';b.className='sec';b.id=id;b.textContent=t;$('er').appendChild(b)}
-function fresh(){var s=$('shade'),a=document.activeElement,t;if(!f||s.hidden||a&&a.tagName==='INPUT')return;t=$('sheet').scrollTop;s.style.display='none';void s.offsetHeight;s.style.display='';$('sheet').scrollTop=t}
+function fresh(){var s=$('shade'),a=document.activeElement,t;if(!f||s.hidden||a&&a.tagName==='INPUT')return;var m=$('mes');t=m?m.scrollTop:0;s.style.display='none';void s.offsetHeight;s.style.display='';if(m)m.scrollTop=t}
 function lock(on){['sv','so','dl','dt','amt','cm','ng'].forEach(function(i){if($(i))$(i).disabled=on})}
 function send(fn,arg,msg,undo){f.busy=true;f.sb=f.btn&&f.btn.isConnected?f.btn:$('sv');f.sl=f.sb.textContent;f.sb.textContent='Duke ruajtur…';f.sb.classList.add('busy');lock(true);$('er').hidden=true;
   call('ruajShpejt',{fn:fn,arg:arg},function(){f.busy=false;shut();toast(msg,undo);rifresko(function(e){var t=!e&&undo&&gjej(undo.id);
@@ -318,7 +318,7 @@ document.addEventListener('click',function(e){
   else if(b.id==='rl')load();
 });
 // Tastiera e telefonit hapet vetëm për komentin. Atëherë numrat tanë fshihen, që të ketë vend.
-$('sheet').addEventListener('focusin',function(e){$('sheet').classList.toggle('kb',e.target.id==='cm')});
+$('sheet').addEventListener('focusin',function(e){$('sheet').classList.toggle('kb',e.target.id==='cm');if(e.target.id==='cm')setTimeout(function(){if($('cm'))$('cm').scrollIntoView({block:'nearest'})},350)});
 document.addEventListener('input',function(e){if(e.target.id==='amt'&&f)scope()});
 document.addEventListener('change',function(e){if(e.target.id==='ng'&&f&&!f.busy)$('sv').textContent=lbl()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&f)shut()});

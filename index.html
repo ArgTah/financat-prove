@@ -54,7 +54,7 @@ nav button{flex:1;max-width:136px;min-height:56px;border-radius:16px;font-size:1
 nav [aria-current=page]{color:var(--out);font-weight:700;background:var(--ico)}nav i{position:absolute;top:4px;left:calc(50% + 8px);min-width:18px;height:18px;border-radius:9px;background:var(--amb);color:var(--bg);font:700 11px/18px system-ui,sans-serif;text-align:center;padding:0 4px}
 #shade{position:fixed;inset:0;background:rgba(5,12,10,.6);display:flex;align-items:flex-end;justify-content:center;z-index:5}
 #shade.in{animation:fade .16s ease-out}@keyframes fade{from{opacity:0}}
-#sheet{background:var(--sf);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));max-height:94vh;overflow:auto}
+#sheet{background:var(--sf);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));max-height:94vh;max-height:94dvh;overflow:hidden;display:flex;flex-direction:column}
 .hd{display:flex;align-items:center;gap:12px}.hd h2{margin:0;font-size:19px;flex:1;min-width:0;display:block;overflow-wrap:anywhere}.x{width:44px;height:44px;display:grid;place-items:center;color:var(--mut);margin-right:-8px}
 #amt{width:100%;border:0;border-bottom:2px solid var(--out);font-size:32px;font-weight:700;padding:6px 0;background:none;margin:8px 0 14px;border-radius:0}#amt:focus-visible{outline:none;box-shadow:0 1px 0 var(--out)}#amt::placeholder{color:var(--mut);opacity:.6}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.chip{border:1px solid var(--line);border-radius:14px;min-height:44px;padding:8px 14px;font-size:15px;background:var(--sf)}
@@ -63,7 +63,7 @@ label{display:block;font-size:14px;color:var(--mut);margin-bottom:12px}label inp
 .neg{display:flex;align-items:center;gap:10px;color:var(--ink);min-height:44px}.neg input{width:22px;height:22px;accent-color:var(--out)}
 #sc{margin-bottom:8px}.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;user-select:none;-webkit-user-select:none}.pad button{height:46px;border-radius:12px;background:var(--sf2);font-size:21px;font-weight:600;display:grid;place-items:center}.pad button:active{background:var(--line)}.kb .pad{display:none}
 .vj .big,.vj .acc b{opacity:.55}.warn button{font-weight:700;text-decoration:underline;min-height:44px;padding:0 6px;margin:-12px -6px -12px auto}
-.act{position:sticky;bottom:0;background:var(--sf);padding:8px 0;margin-bottom:10px}
+.mes{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -16px;padding:2px 16px 0}.hd,#amt,.act{flex:none}.act{background:var(--sf);padding:10px 0 0;border-top:1px solid var(--line);margin-top:4px}.act .sec{margin-bottom:0}
 .save{width:100%;min-height:50px;background:var(--pri);color:var(--onpri);border-radius:14px;padding:10px 14px;font-size:17px;font-weight:700}.save:disabled{opacity:.6}
 .sec{width:100%;min-height:50px;border:1.5px solid var(--out);color:var(--out);border-radius:14px;padding:8px 14px;font-weight:600;margin-top:8px}.sec:disabled{opacity:.6}
 .del{width:100%;min-height:48px;padding:10px;color:var(--red);font-weight:600;margin-top:4px}
@@ -82,6 +82,7 @@ label{display:block;font-size:14px;color:var(--mut);margin-bottom:12px}label inp
 header{padding-top:env(safe-area-inset-top)}
 #u{display:block;width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;color:var(--ink);background:var(--sf);margin:6px 0 12px}
 #lidhja{position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
+html{background:var(--bg)}#cm,#dt{scroll-margin:34px 0 14px}@media(max-height:560px){#sheet:not(.kb){display:block;overflow:auto}#sheet:not(.kb) .mes{overflow:visible}#sheet:not(.kb) .act{position:sticky;bottom:0;padding-bottom:8px}}
 </style></head><body>
 <header><div class="top hdr"><div><p id="mn"></p><h1 id="tt">Financat e mia</h1></div><button class="tema" id="tema" aria-label="Ndërro temën"></button></div></header>
 <div class="top"><p id="warn" class="warn" role="status" hidden></p><p id="vj" class="warn" role="status" hidden></p><p id="gb" class="warn" role="alert" hidden></p></div>
