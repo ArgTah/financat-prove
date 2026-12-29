@@ -112,7 +112,7 @@ function box(n,k){return '<i class="ic'+(k?' '+k:'')+'">'+ic(n)+'</i>'}
 function pct(x){return (Math.round(x*1000)/10).toFixed(1).replace('.',',')+'%'}
 function prog(p,cls,name){p=Math.max(0,Math.min(100,p*100));return '<span class="'+cls+'" role="progressbar" aria-label="'+esc(name)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(p)+'"><i style="width:'+p+'%"></i></span>'}
 function sum(l,g){return l.reduce(function(s,x){return s+g(x)},0)}
-var NGJ=[['gjelber','Gjelbër'],['roze','Rozë'],['vjollce','Vjollcë'],['blu','Blu'],['bezhe','Karamel']];
+var NGJ=[['gjelber','Gjelbër'],['pastel','Rozë pastel'],['roze','Rozë'],['vjollce','Vjollcë'],['blu','Blu'],['bezhe','Karamel']];
 function ngjTash(){return document.documentElement.getAttribute('data-ngjyra')||'gjelber'}
 function vNgj(){$('ngj').innerHTML='<p>'+(PROV?'Provë me shifra të shpikura. Asgjë nuk ruhet. Zgjidh ngjyrën, dhe me hënën ose diellin ndërro të bardhën dhe të zezën.':'Zgjidh ngjyrën')+'</p><div>'+NGJ.map(function(n){return '<button data-ng="'+n[0]+'" aria-pressed="'+(ngjTash()===n[0])+'"><i></i>'+n[1]+'</button>'}).join('')+'</div>'}
 function ndrroNgjyren(n){var h=document.documentElement;if(n==='gjelber')h.removeAttribute('data-ngjyra');else h.setAttribute('data-ngjyra',n);try{if(n==='gjelber')LS.removeItem('ngjyra');else LS.setItem('ngjyra',n)}catch(e){}vNgj();ngjyra()}
