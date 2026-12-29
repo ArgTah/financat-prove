@@ -25,8 +25,17 @@ function nisLidhjen(){clearTimeout(lidh.t);if(lidh.k)lidh.k.remove();lidh.p=(lid
   k.onload=function(){if(lidh.k!==k||lidh.w)return;clearTimeout(lidh.t);lidh.t=setTimeout(keq,pr===1?PAS_HAPJES:PAS_HAPJES*2)};lidh.t=setTimeout(keq,PRIT_LIDHJEN);k.src=mer('linku')+'?ura=1';document.body.appendChild(k)}
 function dergoUres(x){var i='m'+(++lidh.n);lidh.pret[i]=x;x.t=setTimeout(function(){if(lidh.pret[i])shkeput('NetworkError: pa pergjigje')},PRIT_PERGJIGJEN);
   try{lidh.w.postMessage({id:i,fn:x.fn,arg:x.arg},lidh.o)}catch(e){shkeput('NetworkError: '+e.message)}}
+var ekLidh=false,celesKeq=false,CEL=/^[A-Za-z0-9_-]{40,100}$/;
+function zbertheLidhjen(s){s=String(s).trim();var i=s.indexOf('#l=');if(i>=0){s=s.slice(i+3);try{s=decodeURIComponent(s)}catch(e){}}var p=s.split('~');return p.length===2&&LINKU.test(p[0])&&CEL.test(p[1])?{u:p[0],k:p[1]}:null}
+// Vetëm leximi provohet përsëri këtu. Pagesat i riprovon radha, me të njëjtin numër, prandaj nuk dyfishohen.
+function dergoMeCeles(x,her){var c=window.AbortController?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},PRIT_PERGJIGJEN);
+  fetch(mer('linku'),{method:'POST',body:JSON.stringify({k:mer('celesi'),fn:x.fn,arg:x.arg}),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:c?c.signal:undefined}).then(function(r){return r.text()}).then(function(s){
+    var m=null;try{m=JSON.parse(s)}catch(e){}if(!m||typeof m!=='object'||!('v'in m)&&!m.gabim)throw new Error('pergjigje e papritur');return m}).then(function(m){clearTimeout(t);
+    setTimeout(function(){celesKeq=/Çelësi nuk pranohet/.test(m.gabim||'');if(m.gabim)x.bad({message:m.gabim});else x.ok(m.v)},0)},function(e){clearTimeout(t);
+    if(her>0&&navigator.onLine)setTimeout(function(){dergoMeCeles(x,her-1)},1500);else setTimeout(function(){x.bad({message:'NetworkError: '+(e&&e.message||'')})},0)})}
 function call(fn,arg,ok,bad){var x={fn:fn,arg:arg,ok:ok,bad:bad};
   if(!navigator.onLine||!mer('linku'))return void setTimeout(function(){bad({message:'NetworkError: pa internet'})},0);
+  if(mer('celesi'))return dergoMeCeles(x,fn==='merrTeDhenat'?2:0);
   if(lidh.w)return dergoUres(x);lidh.radha.push(x);if(!lidh.k)nisLidhjen()}
 // Mesazhi pranohet vetëm nga korniza jonë dhe vetëm nga adresa e Apps Script.
 function eJona(e){if(!lidh.k||!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))return false;
@@ -37,7 +46,7 @@ addEventListener('message',function(e){var m=e.data;if(!eJona(e)||!m)return;
   if(!m.gabim)return x.ok(m.v);
   if(/ është privat/.test(m.gabim))hyrje=true;
   x.bad({message:m.gabim});if(iRrjetit(m.gabim))shkeput(m.gabim)});
-function iRrjetit(ms){return !ms||/NetworkError|HTTP 0|Failed to|connection|timed? ?out|Lock |server error|Service |try again|Exceeded|too many|quota|uthoriz|unavailable|Internal|është privat/i.test(ms)}
+function iRrjetit(ms){return !ms||/NetworkError|HTTP 0|Failed to|connection|timed? ?out|Lock |server error|Service |try again|Exceeded|too many|quota|uthoriz|unavailable|Internal|është privat|Çelësi nuk pranohet/i.test(ms)}
 /* ---------- Pagesat në telefon: ruhen këtu para se të dërgohen ---------- */
 var S=null,ndez=false,ritmi=0,oraR=0,ikur=0;
 function radha(){var l=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf(P+'r:')===0){var e=mer(k.slice(P.length));if(e&&e.arg)l.push(e)}}}catch(x){}return l.sort(function(a,b){return a.at-b.at})}
@@ -103,10 +112,12 @@ function sum(l,g){return l.reduce(function(s,x){return s+g(x)},0)}
 function temaIc(){$('tema').innerHTML=ic(document.documentElement.getAttribute('data-tema')==='dark'?'sun':'moon')}
 function ndrroTemen(){var h=document.documentElement,t=h.getAttribute('data-tema')==='dark'?'light':'dark';h.setAttribute('data-tema',t);try{localStorage.setItem('tema',t)}catch(e){}temaIc();ngjyra()}
 
-function draw(){var rd=radha(),np=rd.filter(function(e){return e.gj!=='gabim'}).length;
+function draw(){if(ekLidh)return;
+  // Ekrani i lidhjes nuk mbyllet vetë ndërsa ngjitet kodi.
+  var rd=radha(),np=rd.filter(function(e){return e.gj!=='gabim'}).length;
   $('tt').textContent={shto:'Financat e mia',fikset:'Obligimet mujore',raporti:'Raporti',historiku:'Historiku'}[tab];
   $('mn').innerHTML=ic('calendar-days')+'<span>'+(tab==='raporti'?'Përmbledhja mujore':monName(D.muajiTash))+(np?' • '+np+' në pritje'+(ndez&&navigator.onLine?', po dërgohet…':''):pret?' • po rifreskohet…':'')+'</span>';document.body.classList.toggle('vj',pret||vjeter||np>0);
-  $('vj').hidden=pret||!vjeter||ndez&&navigator.onLine;$('vj').innerHTML=!vjeter?'':hyrje?'<span>Lidhja me Google nuk u hap. Mund të duhet të hysh përsëri.</span><span class="dy"><button id="hy">Hyr në Google</button><button id="rr">Rifresko</button></span>':'<span>'+(S&&S.muajVjeter?'Muaj i ri: shifrat vijnë kur të ketë internet.':'Shifrat mund të jenë të vjetra. Nuk ka lidhje.')+' Mund të regjistrosh.</span><button id="rr">Rifresko</button>';
+  $('vj').hidden=!celesKeq&&(pret||!vjeter||ndez&&navigator.onLine);$('vj').innerHTML=!vjeter&&!celesKeq?'':celesKeq?'<span>Çelësi i këtij telefoni nuk pranohet më. Pagesat mbeten këtu derisa ta lidhësh përsëri.</span><button id="nl">Lidhe</button>':hyrje?'<span>Lidhja me Google nuk u hap. Mund të duhet të hysh përsëri.</span><span class="dy"><button id="hy">Hyr në Google</button><button id="rr">Rifresko</button></span>':'<span>'+(S&&S.muajVjeter?'Muaj i ri: shifrat vijnë kur të ketë internet.':'Shifrat mund të jenë të vjetra. Nuk ka lidhje.')+' Mund të regjistrosh.</span><button id="rr">Rifresko</button>';
   var gb=rd.filter(function(e){return e.gj==='gabim'&&!e.anulo});$('gb').hidden=!gb.length;$('gb').innerHTML=gb.length?ic('circle-alert')+'<span>'+(gb.length===1?'1 pagesë nuk u pranua.':gb.length+' pagesa nuk u pranuan.')+' Nuk është në dokument.</span><button data-pr="'+esc(gb[0].id)+'">Shiko</button>':'';
   var due=D.fikset.filter(function(x){return !x.paguar&&x.shuma>0}).length+sum(D.perseritjet,function(x){return x.hapur.length});
   $('nav').innerHTML=[['shto','Shto','circle-plus'],['fikset','Fikset','calendar-days'],['raporti','Raporti','chart-no-axes-column'],['historiku','Historiku','history']].map(function(t){
@@ -316,7 +327,7 @@ $('sheet').addEventListener('submit',function(e){e.preventDefault();if(!f||f.bus
 document.addEventListener('click',function(e){
   if(e.target===$('shade'))return shut();
   var b=e.target.closest('button');if(!b)return;var d=b.dataset,ne=$('sheet').contains(b);if(ne&&f&&f.busy)return;if(f&&ne&&b.id!=='rt'&&b.id!=='rf')f.btn=b;
-  if(d.tab){tab=d.tab;mon=D.muajiTash;limit=40;draw();window.scrollTo(0,0)}
+  if(d.tab){if(D)ekLidh=false;tab=d.tab;mon=D.muajiTash;limit=40;draw();window.scrollTo(0,0)}
   else if(d.cat)openTx(d.cat);
   else if(d.tx)openTx(D.transaksionet.filter(function(t){return t.rreshti===+d.tx})[0].kategoria,D.transaksionet.filter(function(t){return t.rreshti===+d.tx})[0]);
   else if(d.kth){var o=f.old;shut();open({type:'tx',c:cat(o.kategoria),nga:o,shuma:o.shuma,llogaria:o.llogaria,data:D.sot,komenti:o.komenti,nen:o.nen,id:newId()})}
@@ -348,8 +359,13 @@ document.addEventListener('click',function(e){
   else if(b.id==='rf'){f.busy=false;shut();rifresko(function(e){if(!e)toast('U rifreskua')})}
   else if(b.id==='rr'){ritmi=0;rifresko();nis()}
   else if(b.id==='hy')window.open(mer('linku')+'?ura=1','_blank','noopener');
-  else if(b.id==='li'){var u=$('u').value.trim();if(!LINKU.test(u)){$('ug').hidden=false;return}if(!ver('linku',u)){$('ug').textContent='Telefoni nuk lejon ruajtje. Hape në Chrome, jo në Incognito.';$('ug').hidden=false;return}hyrje=false;shkeput('');$('main').innerHTML=hap0;load()}
+  else if(b.id==='li'){var u=$('u').value.trim(),z=zbertheLidhjen(u);if(!z&&!LINKU.test(u)){$('ug').hidden=false;return}if(z)u=z.u;
+    // Dokument tjetër: pagesat në pritje nuk guxojnë të shkojnë aty.
+    if(mer('linku')&&mer('linku')!==u){if(radha().length){$('ug').textContent='Ky është dokument tjetër, dhe ende ke pagesa në pritje. Dërgoji ose hiqi ato para se ta ndryshosh.';$('ug').hidden=false;return}hiq('gjendja');S=D=null}
+    if(z)celesKeq=false;else hiq('celesi');ekLidh=false;if(!ver('linku',u)||z&&!ver('celesi',z.k)){$('ug').textContent='Telefoni nuk lejon ruajtje. Hape në Chrome, jo në Incognito.';$('ug').hidden=false;return}hyrje=false;shkeput('');$('main').innerHTML=hap0;load()}
   else if(b.id==='nl')vendosLinkun();
+  else if(b.id==='kk'){var kb=b,kv=$('u').value,kr=function(){kb.textContent='U kopjua'},kd=function(){$('u').focus();$('u').setSelectionRange(0,kv.length);try{if(document.execCommand('copy'))kr()}catch(x){}};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(kv).then(kr,kd);else kd()}
+  else if(b.id==='pn')navigator.clipboard.readText().then(function(v){if($('u'))$('u').value=v.trim()},function(){if($('u'))$('u').focus()});
   else if(b.id==='rl')load();
 });
 // Tastiera e telefonit hapet vetëm për komentin. Atëherë numrat tanë fshihen, që të ketë vend.
@@ -373,13 +389,16 @@ function rifresko(cb){var n=++nr,nisja=Date.now();if(cb)pas.push(cb);pret=true;i
   call('merrTeDhenat',undefined,function(d){qete(function(){if(n!==nr)return;pret=vjeter=false;if(!mon||D&&D.muajiTash!==d.muajiTash)mon=d.muajiTash;S=d;mbaj(d);var al=pajto(nisja);rivizato();mbaro();if(al)sync('ruaj',{per:1});nis()})},
     function(e){qete(function(){if(n!==nr)return;pret=false;vjeter=true;if(!D){S=kujto(true);if(S){D=mbi(S);mon=D.muajiTash}}if(D)draw();else{html='';$('main').innerHTML='<p class="err" role="alert" style="margin-top:20px">'+esc(!e.message||/NetworkError|HTTP 0|connection/i.test(e.message)?hyrje?'Lidhja me Google nuk u hap. Prek "Hyr në Google", pastaj kthehu këtu.':'Nuk u hap. Kontrollo internetin dhe provo përsëri.':e.message)+'</p>'+(hyrje?'<button class="save" id="hy" style="margin-bottom:8px">Hyr në Google</button>':'')+'<button class="'+(hyrje?'sec':'save')+'" id="rl">Provo përsëri</button><button class="sec" id="nl">Ndrysho linkun</button>'}mbaro(e||{})})})}
 var hap0=$('main').innerHTML;
-function vendosLinkun(){html='';$('main').innerHTML='<h2>Lidhe me dokumentin</h2><p class="sub">Ngjite linkun e aplikacionit që mbaron me /exec. Ruhet vetëm në këtë telefon.</p><input id="u" type="url" autocomplete="off" aria-label="Linku" placeholder="https://script.google.com/…"><p class="err" id="ug" role="alert" hidden>Linku duhet të fillojë me https://script.google.com/ dhe të mbarojë me /exec.</p><button class="save" id="li">Lidhe</button>'}
-function load(){if(!mer('linku'))return vendosLinkun();if(!S){S=kujto();if(S){D=mbi(S);mon=D.muajiTash}}
+function vendosLinkun(){html='';ekLidh=true;$('main').innerHTML='<h2>Lidhe me dokumentin</h2><p class="sub">Ngjite kodin e lidhjes, ose linkun që mbaron me /exec. Ruhet vetëm në këtë telefon.</p><input id="u" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Kodi ose linku" placeholder="https://script.google.com/…"><p class="err" id="ug" role="alert" hidden>Kodi ose linku nuk është i plotë. Kopjoje përsëri, prej fillimit deri në fund.</p>'+(navigator.clipboard&&navigator.clipboard.readText?'<button class="sec" id="pn" style="margin:0 0 8px">Ngjit</button>':'')+'<button class="save" id="li">Lidhe</button>'}
+// Hapet nga kodi QR. Në iPhone, aplikacioni në ekran nuk e sheh memorien e Safari, prandaj kodi kopjohet.
+function vendosKodin(z){html='';ekLidh=true;var ip=/iPhone|iPad|iPod/.test(navigator.userAgent);$('main').innerHTML='<h2>Lidhe këtë telefon</h2><p class="sub">'+(ip?'1. Prek "Kopjo kodin".<br>2. Prek ikonën Share, pastaj "Add to Home Screen".<br>3. Hape Financat nga ekrani, prek "Ngjit" dhe "Lidhe".':'Prek "Lidhe". Nëse e ke aplikacionin në ekran, kopjo kodin dhe ngjite aty.')+'</p><p class="sub">Ky kod i hap financat e tua. Mos ia dërgo askujt.</p><input id="u" type="text" readonly aria-label="Kodi i lidhjes"><p class="err" id="ug" role="alert" hidden></p><button class="'+(ip?'save':'sec')+'" id="kk" style="margin-bottom:8px">Kopjo kodin</button>'+(ip?'':'<button class="save" id="li">Lidhe</button>');$('u').value=z.u+'~'+z.k}
+function load(){var z=location.hash.indexOf('#l=')===0?zbertheLidhjen(location.hash):null;if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(z)return vendosKodin(z);if(!mer('linku'))return vendosLinkun();if(!S){S=kujto();if(S){D=mbi(S);mon=D.muajiTash}}
   // Pagesat që presin dërgohen para leximit. Leximi i ri vjen vetë pas tyre.
   radha().forEach(function(e){if(e.fsh)neseEnde(e.id,function(x){delete x.fsh})});nis();rifresko()}
 $('sheet').addEventListener('mousedown',function(e){if(e.target.closest('button'))e.preventDefault()});
 $('sheet').addEventListener('click',function(e){if(f&&f.busy&&e.target.closest('.chip'))e.preventDefault()});
 window.addEventListener('resize',function(){setTimeout(fresh,100)});
+if(window.visualViewport){var vv=window.visualViewport,tast=function(){var g=Math.round(innerHeight-vv.height-vv.offsetTop);g=vv.scale<1.05&&g>60?g:0;$('shade').style.bottom=g+'px';$('sheet').style.maxHeight=g?(vv.height-8)+'px':''};vv.addEventListener('resize',tast);vv.addEventListener('scroll',tast)}
 document.addEventListener('visibilitychange',function(){if(document.hidden){ikur=Date.now();return}
   // Pas një pauze lidhja e vjetër mund të jetë e ngrirë, prandaj hapet nga fillimi.
   if(ikur&&Date.now()-ikur>120000&&lidh.w&&!Object.keys(lidh.pret).length)shkeput('');ikur=0;ritmi=0;nis();if(D&&!f&&!pret&&!ndez)rifresko()});
